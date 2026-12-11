@@ -2,7 +2,7 @@
 import { confirmDestructive } from "@/components/ui/confirm-dialog";
 
 import { authFetch } from "@/lib/auth/client";
-import { useParams } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowDownToLine, Cloud, ExternalLink } from "@/components/icons";
 import { useLanguage } from "@/components/language-provider";
@@ -12,6 +12,7 @@ import { useSelectedMailbox } from "@/components/mailbox-provider";
 import { ContactDetailsTrigger } from "@/components/contacts/contact-details";
 import { ContactAvatar } from "@/components/contacts/contact-avatar";
 import { MessageActions } from "@/components/message-actions/message-actions";
+import { MessageReplyBar } from "@/components/message-actions/message-reply-bar";
 import { MessageAttachmentViewer } from "@/components/message-attachment-viewer";
 import { MessageAttachmentCard } from "@/components/message-attachment-card";
 import { MessageInviteCard } from "@/components/message-invite-card";
@@ -67,8 +68,9 @@ import { useMailingListBanner } from "@/components/messages/use-mailing-list-ban
 const EMPTY_ATTACHMENTS: MessageAttachment[] = [];
 
 export default function MessageDetailPage() {
-  const params = useParams<{ messageId: string }>();
-  return <MessageDetailContent key={params.messageId} messageId={params.messageId} />;
+  // From the URL, not route params: opening a message changes only the URL.
+  const messageId = usePathname().split("/").filter(Boolean).pop() ?? "";
+  return <MessageDetailContent key={messageId} messageId={messageId} />;
 }
 
 function MessageDetailContent({ messageId }: { messageId: string }) {
@@ -402,7 +404,7 @@ function MessageDetailContent({ messageId }: { messageId: string }) {
                 className="mt-2 sm:-ml-12"
               />
               <div className="flex-1 min-w-0">
-                <p className="text-sm text-neutral-900 mt-1.25 flex flex-row items-center gap-1 w-full  overflow-hidden">
+                <p className="text-neutral-900 mt-1.25 flex flex-row items-center gap-1 w-full overflow-hidden">
                   {/* Name and address keep their full width; the button is clipped first. */}
                   <span className="max-w-full shrink-0 truncate">
                     <b className="[&_button]:max-w-full [&_button]:truncate [&_button]:align-bottom">
@@ -416,7 +418,7 @@ function MessageDetailContent({ messageId }: { messageId: string }) {
                         fromName
                       )}
                     </b>
-                    <span className="ml-1 hidden text-xs text-neutral-500 sm:inline">&lt;{fromAddress}&gt;</span>
+                    <span className="ml-1 hidden text-sm text-neutral-500 sm:inline">&lt;{fromAddress}&gt;</span>
                   </span>
                   {canUnsubscribe && unsubBannerDismissed && (
                     <span className="shrink-0">
@@ -582,6 +584,19 @@ function MessageDetailContent({ messageId }: { messageId: string }) {
         }}
       />
     </div>
+    <MessageReplyBar
+      key={message.id}
+      mailboxId={message.mailboxId}
+      senderAddress={message.fromAddr}
+      direction={message.direction}
+      subject={message.subject}
+      bodyText={body?.textBody}
+      bodyHtml={body?.htmlBody}
+      ownAddress={ownAddress}
+      ownAddresses={ownAddresses}
+      message={message}
+      messageMeta={message}
+    />
   </ConversationNotesProvider>
   );
 }
