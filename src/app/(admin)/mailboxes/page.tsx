@@ -1,6 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/utils";
+import { PageHeader } from "@/design-system";
 import { SettingsPage } from "@/components/settings/settings-page";
 import { mobilePrimaryActionClass } from "@/components/page-header-utils";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -20,7 +21,8 @@ import { clearMailboxesCache } from "@/components/mailbox-provider-utils";
 import { ProgressiveAvatarImage } from "@/components/progressive-avatar-image";
 import { authFetch } from "@/lib/auth/client";
 import type { CurrentAccountResponse, Domain, MailboxOwner, MailboxesResponse } from "./types";
-import { formatAccountDateTime } from "../accounts/utils";
+import { Tooltip } from "@/design-system";
+import { formatAccountDateTime, formatAccountSignIn } from "../accounts/utils";
 import { getMailboxAddress, getMailboxesBase, getMailboxName } from "./utils";
 
 const COLUMNS = "grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 md:grid-cols-[auto_minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)]";
@@ -136,6 +138,13 @@ export default function MailboxesPage() {
 		});
 	}
 
+	const adminPage = !settingsModal && routeBase === "/mailboxes";
+	const newButton = !createOpen && (
+		<Button className={adminPage ? undefined : mobilePrimaryActionClass} onClick={() => setCreateOpen(true)}>
+			<Plus className="h-4 w-4" />
+			{t("mailboxes.new")}
+		</Button>
+	);
 	const crumbs = [
 		{ label: t("mailboxes.title"), onClick: createOpen ? () => setCreateOpen(false) : undefined },
 		...(createOpen ? [{ label: t("mailboxes.createTitle") }] : []),
@@ -143,14 +152,10 @@ export default function MailboxesPage() {
 
 	return (
 		<SettingsPage
+			header={adminPage ? <PageHeader title={t(createOpen ? "mailboxes.createTitle" : "mailboxes.title")} description={t(createOpen ? "mailboxes.createDescription" : "mailboxes.pageDescription")} primaryAction={newButton} actions={createOpen && <Button variant="ghost" onClick={() => setCreateOpen(false)}>{t("common.cancel")}</Button>} /> : undefined}
 			bare={!createOpen}
 			crumbs={crumbs}
-			actions={!createOpen && (
-				<Button className={mobilePrimaryActionClass} onClick={() => setCreateOpen(true)}>
-					<Plus className="h-4 w-4" />
-					{t("mailboxes.new")}
-				</Button>
-			)}
+			actions={!adminPage && newButton}
 		>
 			{createOpen ? (
 						<div className="space-y-4">
@@ -307,7 +312,7 @@ export default function MailboxesPage() {
 										</span>
 									</span>
 									<span className="hidden text-sm text-neutral-500 md:block">
-										{mailbox.type === "shared" ? "—" : mailbox.lastSignInAt ? formatAccountDateTime(mailbox.lastSignInAt) : t("accounts.neverSignedIn")}
+										{mailbox.type === "shared" ? "—" : mailbox.lastSignInAt ? <Tooltip label={formatAccountDateTime(mailbox.lastSignInAt)}><span>{formatAccountSignIn(mailbox.lastSignInAt)}</span></Tooltip> : t("accounts.neverSignedIn")}
 									</span>
 								</Link>
 							</ListRow>
